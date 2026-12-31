@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Новогодний движ — 2027</title>
+<style>
+:root{--bg:#08111f;--panel:#14243a;--line:#2b405d;--gold:#f3ce79;--muted:#a8b8cc;--white:#f7f9fc;--green:#48c995;--red:#e36c74}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#294764,#101c30 45%,#07101c 100%);color:var(--white);font-family:system-ui,Segoe UI,sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:0;border-radius:12px;padding:12px 16px;font-weight:800;background:var(--gold);color:#142033;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#263d59;color:#fff}.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}input,select{width:100%;padding:13px;border-radius:11px;background:#0b192b;border:1px solid #3a506b;color:white}.wrap{max-width:1050px;margin:auto;padding:24px 18px 60px}header{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid #ffffff18;background:#07101dcc}.logo{color:var(--gold);font-weight:950;letter-spacing:.08em}.logo small{display:block;color:var(--muted);font-size:10px;letter-spacing:.18em}.hero{text-align:center;padding:32px 0 24px}.hero h1{font-size:clamp(34px,7vw,64px);margin:8px 0;line-height:1;color:var(--gold);letter-spacing:-.04em}.hero p{color:var(--muted)}.panel{background:linear-gradient(145deg,#192d47,#101e31);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 18px 55px #0003}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.stack{display:grid;gap:12px}.muted{color:var(--muted)}.tiny{font-size:12px;color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.hidden{display:none!important}.tag{border:1px solid var(--line);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:12px}.team{padding:13px;border:1px solid var(--line);border-radius:13px;background:#0d1a2c}.team strong{display:block}.score{font-size:25px;font-weight:950;color:var(--gold)}.question{font-size:clamp(23px,4vw,38px);font-weight:900;line-height:1.2;margin:18px 0}.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.option{background:#213954;border:1px solid #3c5675;color:#fff;text-align:left;padding:17px;min-height:62px}.option.selected{outline:3px solid var(--gold);background:#344d6b}.option.correct{background:#1c624a;border-color:var(--green)}.option.wrong{background:#71343d;border-color:var(--red)}.status{padding:12px;border-radius:12px;background:#0b192b;color:var(--muted);margin-top:13px}.leader{display:grid;grid-template-columns:50px 1fr auto;gap:12px;align-items:center;padding:13px;border-bottom:1px solid var(--line)}.rank{font-size:24px}.big{font-size:clamp(30px,6vw,58px);font-weight:1000;color:var(--gold)}.center{text-align:center}.code{font-size:40px;letter-spacing:.2em;font-weight:1000;color:var(--gold)}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--gold);color:#111d2c;padding:12px 18px;border-radius:12px;font-weight:800;z-index:8;max-width:90%;text-align:center}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:var(--gold);color:#15243a}.tabs button:not(.active){background:#263d59;color:#fff}@media(max-width:650px){.grid,.options{grid-template-columns:1fr}.wrap{padding:15px 12px 45px}.panel{padding:17px}}
+</style></head><body>
+<header><div class="logo">🎄 НОВОГОДНИЙ ДВИЖ <small>КОМАНДНАЯ ВИКТОРИНА · 2027</small></div><span class="tag" id="connection">Подключение…</span></header>
+<main class="wrap"><section class="hero"><div class="tiny">4 БЛОКА · 8 ВОПРОСОВ В КАЖДОМ · ОДИН ЧЕМПИОН</div><h1>НОВОГОДНИЙ ДВИЖ</h1><p>Собирайте команду, обсуждайте ответы и боритесь за первое место.</p></section>
+<section id="home" class="panel"><h2>Как вы хотите войти?</h2><div class="grid"><button id="hostMode">Я ведущий</button><button class="secondary" id="teamMode">Я участник команды</button></div></section>
+<section id="hostSetup" class="panel hidden"><h2>Создать игру</h2><label class="tiny">Имя ведущего</label><input id="hostName" value="Ведущий" maxlength="28"><div class="actions"><button id="createRoom">Создать комнату</button></div></section>
+<section id="teamSetup" class="panel hidden"><h2>Подключение команды</h2><div class="stack"><label class="tiny">Код комнаты</label><input id="roomCode" placeholder="Например, A7K2" maxlength="4" style="text-transform:uppercase"><label class="tiny">Название команды</label><input id="teamName" placeholder="Например, Мандарины" maxlength="28"><label class="tiny">Сколько человек в команде?</label><select id="members"><option value="2">2 человека</option><option value="3">3 человека</option><option value="4">4 человека</option></select></div><div class="actions"><button id="joinRoom">Войти в игру</button></div></section>
+<section id="lobby" class="panel hidden"><div class="center"><div class="tiny">КОД ДЛЯ ПОДКЛЮЧЕНИЯ</div><div class="code" id="roomCodeBig"></div><p class="muted">Участники открывают эту страницу и вводят код комнаты.</p></div><div class="row"><h2>Команды в лобби</h2><span class="tag" id="teamCount">0 команд</span></div><div id="lobbyTeams" class="grid"></div><div class="actions"><button id="startGame">Начать викторину</button><button class="ghost" id="copyLink">Копировать ссылку</button><button class="ghost" id="copyScreen">Ссылка на экран</button></div><p class="tiny">Для старта нужно минимум две команды. Рекомендуется 2–4 человека в каждой.</p></section>
+<section id="playHost" class="hidden stack"><div class="panel"><div class="row"><div><div class="tiny" id="hostCategory"></div><h2 id="hostCounter">Вопрос 1 из 8</h2></div><span class="tag" id="hostPoints">10 очков</span></div><div class="question" id="hostQuestion"></div><div class="options" id="hostOptions"></div><div class="status" id="hostStatus"></div><div class="actions"><button id="reveal">Показать правильный ответ</button><button class="secondary" id="award">Начислить очки</button><button id="next">Следующий вопрос →</button></div></div><div class="panel"><div class="row"><h2>Таблица результатов</h2><span class="tag">Обновляется онлайн</span></div><div id="hostScores"></div></div></section>
+<section id="teamWait" class="panel hidden center"><div class="big">⏳</div><h2 id="teamWaitTitle">Вы в игре!</h2><p class="muted" id="teamWaitText">Ждите вопрос на общем экране.</p><span class="tag" id="teamWaitCode"></span></section>
+<section id="teamPlay" class="panel hidden"><div class="row"><span class="tag" id="teamCategory"></span><span class="tag" id="teamQuestionNum"></span></div><div class="question" id="teamQuestion"></div><div class="options" id="teamOptions"></div><div class="status" id="teamStatus">Выберите один ответ и отправьте его.</div><div class="actions"><button id="sendAnswer" disabled>Отправить ответ</button></div></section>
+<section id="screen" class="hidden stack"><div class="panel center"><div class="tiny" id="screenCategory"></div><div class="tag" id="screenProgress"></div><div class="question" id="screenQuestion"></div><div class="options" id="screenOptions"></div><div class="status" id="screenStatus">Команды, обсуждайте ответ!</div></div><div class="panel"><div class="row"><h2>🏆 Табло команд</h2><span class="tag">Прямой эфир</span></div><div id="screenScores"></div></div></section>
+<section id="finished" class="panel hidden center"><div class="big">🏆🎉</div><div class="tiny">ИГРА ОКОНЧЕНА</div><h2 class="big">Наши чемпионы!</h2><div id="finalBoard"></div></section>
+</main><div id="toast"></div>
+<script src="/socket.io/socket.io.js"></script><script>
+const socket=io();let role=null,roomCode=null,teamId=null,selected=null,lastState=null,revealed=false,awarded=false,lastQuestionKey="";
+const $=id=>document.getElementById(id);const sections=["home","hostSetup","teamSetup","lobby","playHost","teamWait","teamPlay","screen","finished"];
+function show(id){sections.forEach(s=>$(s).classList.toggle("hidden",s!==id))}
+function toast(s){$("toast").textContent=s;setTimeout(()=>$("toast").textContent="",2600)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("hostMode").onclick=()=>{role="host";show("hostSetup")};$("teamMode").onclick=()=>{role="team";show("teamSetup")};
+$("createRoom").onclick=()=>socket.emit("createRoom",{hostName:$("hostName").value},r=>{if(!r.ok)return toast(r.error);roomCode=r.code;show("lobby");$("roomCodeBig").textContent=roomCode;render(r.state)});
+$("joinRoom").onclick=()=>{let rc=$("roomCode").value.trim().toUpperCase();socket.emit("joinRoom",{roomCode:rc,teamName:$("teamName").value,members:+$("members").value},r=>{if(!r.ok)return toast(r.error);roomCode=rc;teamId=r.teamId;localStorage.setItem("nd_team",JSON.stringify({roomCode,teamId}));show("teamWait");$("teamWaitTitle").textContent="🎉 "+r.teamName+", вы в игре!";$("teamWaitCode").textContent="Комната "+roomCode})};
+$("startGame").onclick=()=>socket.emit("hostStart",r=>{if(!r.ok)toast(r.error)});
+$("copyLink").onclick=()=>navigator.clipboard.writeText(location.href).then(()=>toast("Ссылка скопирована"));
+$("copyScreen").onclick=()=>navigator.clipboard.writeText(location.origin+"/?screen=1&room="+roomCode).then(()=>toast("Ссылка на экран скопирована"));
+$("reveal").onclick=()=>socket.emit("revealAnswer");$("award").onclick=()=>{socket.emit("awardCorrect");awarded=true;toast("Очки начислены правильным ответам")};$("next").onclick=()=>{awarded=false;socket.emit("nextQuestion")};
+$("sendAnswer").onclick=()=>{
+ if(selected===null){toast("Сначала выберите вариант ответа.");return}
+ if(!socket.connected){toast("Нет соединения с сервером. Подождите подключения.");return}
+ const choice=selected;
+ const btn=$("sendAnswer");
+ btn.disabled=true;
+ btn.textContent="Отправляем…";
+ $("teamStatus").textContent="Отправляем ваш ответ на сервер…";
+ socket.timeout(8000).emit("submitAnswer",{choice},(err,r)=>{
+  if(err){btn.disabled=false;btn.textContent="Отправить ответ";$("teamStatus").textContent="Не удалось отправить ответ. Проверьте соединение и попробуйте ещё раз.";toast("Сервер не ответил. Попробуйте ещё раз.");return}
+  if(!r||!r.ok){btn.disabled=false;btn.textContent="Отправить ответ";$("teamStatus").textContent=(r&&r.error)||"Не удалось отправить ответ.";toast((r&&r.error)||"Ошибка отправки ответа.");return}
+  $("teamStatus").textContent="✅ Ответ принят! Ждите раскрытия правильного ответа.";
+  btn.textContent="Ответ отправлен";
+  btn.disabled=true;
+  [...$("teamOptions").children].forEach(b=>b.disabled=true);
+ });
+};
+socket.on("connect",()=>$("connection").textContent="● На связи");socket.on("disconnect",()=>$("connection").textContent="Нет соединения");
+socket.on("state",render);
+function render(s){lastState=s;
+if(role==="host"&&s.status==="lobby"){show("lobby");$("roomCodeBig").textContent=s.code;$("teamCount").textContent=s.teams.length+" команд";$("lobbyTeams").innerHTML=s.teams.map(t=>`<div class="team"><strong>${esc(t.name)}</strong><span class="tiny">${t.members} участника</span></div>`).join("")||'<p class="muted">Пока никто не подключился.</p>';return}
+if(s.status==="finished"){show("finished");$("finalBoard").innerHTML=s.leaderboard.map((t,i)=>`<div class="leader"><div class="rank">${["🥇","🥈","🥉","🎉"][i]||"⭐"}</div><strong>${esc(t.name)}</strong><b class="score">${t.score}</b></div>`).join("");return}
+if(s.status!=="playing")return;
+if(role==="host"){show("playHost");let q=s.currentQuestion;$("hostCategory").textContent=`РАУНД ${s.round+1} · ${q.category}`;$("hostCounter").textContent=`Вопрос ${q.number} из ${q.total}`;$("hostPoints").textContent=q.points+" очков";$("hostQuestion").textContent=q.text;$("hostOptions").innerHTML=q.options.map((o,i)=>`<div class="option ${s.revealed?(i===q.correctIndex?"correct":""):""}">${"АБВГ"[i]}. ${esc(o)}</div>`).join("");$("hostStatus").textContent=`Ответили: ${s.teams.filter(t=>t.submitted).length} из ${s.teams.length} команд`+(s.revealed?` · Правильный ответ: ${q.answerText}`:"");$("hostScores").innerHTML=s.leaderboard.map((t,i)=>`<div class="leader"><span>${i+1}.</span><strong>${esc(t.name)}</strong><b class="score">${t.score}</b></div>`).join("");$("award").disabled=!s.revealed;return}
+if(role==="team"){let q=s.currentQuestion;let questionKey=s.round+":"+s.questionIndex;if(questionKey!==lastQuestionKey){lastQuestionKey=questionKey;selected=null;}let own=s.teams.find(t=>t.id===teamId);if(!own){show("teamWait");return}
+ if(s.revealed){show("teamWait");$("teamWaitTitle").textContent="Ответ раскрыт!";let a=s.answers.find(a=>a.teamId===teamId);$("teamWaitText").textContent=a?(a.correct?"🎉 Верно! Команда получает "+q.points+" очков.":"Ответ не совпал. В следующий раз получится!"):"Вы не отправили ответ.";return}
+ show("teamPlay");$("teamCategory").textContent=q.category;$("teamQuestionNum").textContent=`${q.number} / ${q.total}`;$("teamQuestion").textContent=q.text;
+ if(!own.submitted){
+  const options=$("teamOptions");
+  const key=s.round+":"+s.questionIndex;
+  if(options.dataset.questionKey!==key){
+   options.dataset.questionKey=key;
+   selected=null;
+   options.innerHTML=q.options.map((o,i)=>`<button type="button" class="option" data-i="${i}">${"АБВГ"[i]}. ${esc(o)}</button>`).join("");
+   [...options.children].forEach(b=>b.onclick=()=>{
+    selected=Number(b.dataset.i);
+    [...options.children].forEach(x=>x.classList.toggle("selected",x===b));
+    $("sendAnswer").disabled=false;
+    $("teamStatus").textContent="Выбрано: "+b.textContent+". Теперь отправьте ответ.";
+   });
+   $("sendAnswer").textContent="Отправить ответ";
+  }
+  [...options.children].forEach((b,i)=>b.classList.toggle("selected",selected===i));
+  $("sendAnswer").disabled=(selected===null);
+  if(selected===null)$("teamStatus").textContent="Выберите один ответ и отправьте его.";
+ }else{
+  $("teamStatus").textContent="✅ Ответ принят. Ждите ведущего.";
+  $("sendAnswer").disabled=true;
+  $("sendAnswer").textContent="Ответ отправлен";
+  [...$("teamOptions").children].forEach(b=>b.disabled=true);
+ }
+ return}
+if(role==="screen"){show("screen");let q=s.currentQuestion;$("screenCategory").textContent=q.category;$("screenProgress").textContent=`ВОПРОС ${q.number} ИЗ ${q.total}`;$("screenQuestion").textContent=q.text;$("screenOptions").innerHTML=q.options.map((o,i)=>`<div class="option ${s.revealed?(i===q.correctIndex?"correct":""):""}">${"АБВГ"[i]}. ${esc(o)}</div>`).join("");$("screenStatus").textContent=s.revealed?"Правильный ответ: "+q.answerText:"Команды, обсуждайте ответ и отправляйте его с телефонов!";$("screenScores").innerHTML=s.leaderboard.map((t,i)=>`<div class="leader"><span>${i+1}.</span><strong>${esc(t.name)}</strong><b class="score">${t.score}</b></div>`).join("")}
+}
+let screenMode=false;
+const params=new URLSearchParams(location.search);if(params.get("screen")==="1"){role="screen";screenMode=true;let rc=params.get("room");if(rc){roomCode=rc;socket.emit("joinScreen",{roomCode:rc},r=>{if(!r.ok)toast(r.error);else render(r.state);});}}
+</script></body></html>
