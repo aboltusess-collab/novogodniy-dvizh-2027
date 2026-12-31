@@ -27,6 +27,7 @@ function publicState(room) {
       submitted: room.answers.has(t.id) })),
     categories: room.categories.map(c => ({name:c.name, count:c.questions.length})),
     answers: room.revealed ? [...room.answers.entries()].map(([teamId,a])=>({teamId, choice:a.choice, correct:a.correct})) : [],
+    pointsAwarded: !!room.pointsAwarded,
     leaderboard: [...room.teams.values()].map(t=>({id:t.id,name:t.name,score:t.score})).sort((a,b)=>b.score-a.score)
   };
 }
@@ -59,7 +60,7 @@ const quiz = [
   ["У какого месяца 28 дней?",["Только у февраля","У всех","У января","Ни у какого"],1],
   ["Что принадлежит вам, но другие используют чаще?",["Имя","Телефон","Дом","Подарок"],0],
   ["Что становится мокрым, пока сушит?",["Полотенце","Фен","Солнце","Батарея"],0],
-  ["Сколько месяцев имеют 30 дней?",["4","5","6","7"],2],
+  ["Сколько месяцев имеют 30 дней?",["4","5","6","7"],0],
   ["Что можно сломать, даже не касаясь?",["Обещание","Стекло","Игрушку","Лёд"],0]
  ]},
  {name:"Всё вперемешку",questions:[
@@ -77,11 +78,23 @@ const quiz = [
 io.on("connection", socket => {
  socket.on("createRoom", ({hostName}, cb) => {
   let roomCode; do { roomCode=code(); } while(rooms.has(roomCode));
-  const room={code:roomCode,hostId:socket.id,hostName:safe(hostName)||"Ведущий",status:"lobby",
+  const hostKey=crypto.randomUUID();
+  const room={code:roomCode,hostId:socket.id,hostKey,hostName:safe(hostName)||"Ведущий",status:"lobby",
    teams:new Map(),categories:quiz.map(c=>({name:c.name,questions:c.questions})),round:0,questionIndex:-1,
-   currentQuestion:null,revealed:false,answers:new Map()};
+   currentQuestion:null,revealed:false,pointsAwarded:false,answers:new Map()};
   rooms.set(roomCode,room);socket.join(roomCode);socket.data={roomCode,role:"host"};
-  cb({ok:true,code:roomCode,state:publicState(room)});
+  cb({ok:true,code:roomCode,hostKey,state:publicState(room)});
+ });
+ socket.on("rejoinHost",({roomCode,hostKey},cb)=>{
+  const room=rooms.get(String(roomCode||"").toUpperCase());
+  if(!room||!hostKey||room.hostKey!==hostKey)return cb({ok:false,error:"Сессия ведущего не найдена. Создайте новую комнату."});
+  room.hostId=socket.id;socket.join(room.code);socket.data={roomCode:room.code,role:"host"};
+  cb({ok:true,state:publicState(room)});
+ });
+ socket.on("getState",cb=>{
+  const room=rooms.get(socket.data.roomCode);
+  if(!room||!socket.data.role)return cb({ok:false,error:"Нет активной игровой сессии."});
+  cb({ok:true,state:publicState(room)});
  });
  socket.on("joinRoom", ({roomCode,teamName,members}, cb) => {
   const room=rooms.get(String(roomCode||"").toUpperCase());
@@ -106,24 +119,28 @@ io.on("connection", socket => {
   socket.join(room.code);socket.data={roomCode:room.code,role:"team",teamId};cb({ok:true,teamName:t.name});emitRoom(room);
  });
  socket.on("hostStart",cb=>{
-  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host")return;
+  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host")return cb?.({ok:false,error:"Сессия ведущего не найдена."});
   if(room.teams.size<2)return cb({ok:false,error:"Нужно зарегистрировать хотя бы две команды."});
   room.status="playing";room.round=0;room.questionIndex=0;setQuestion(room);emitRoom(room);cb({ok:true});
  });
  socket.on("nextQuestion",cb=>{
-  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host")return;
-  if(!room.currentQuestion)return;
+  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host")return cb?.({ok:false,error:"Сессия ведущего не найдена."});
+  if(!room.currentQuestion)return cb?.({ok:false,error:"Нет активного вопроса."});
+  if(!room.revealed)return cb({ok:false,error:"Сначала покажите правильный ответ."});
+  if(!room.pointsAwarded)return cb({ok:false,error:"Сначала начислите очки командам."});
   const qs=room.categories[room.round].questions;
   if(room.questionIndex<qs.length-1)room.questionIndex++;
   else if(room.round<room.categories.length-1){room.round++;room.questionIndex=0;}
   else {room.status="finished";room.currentQuestion=null;emitRoom(room);return cb({ok:true,finished:true});}
   setQuestion(room);emitRoom(room);cb({ok:true});
  });
- socket.on("revealAnswer",()=>{
-  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host"||!room.currentQuestion)return;
+ socket.on("revealAnswer",cb=>{
+  const room=rooms.get(socket.data.roomCode);
+  if(!room||socket.data.role!=="host"||!room.currentQuestion)return cb?.({ok:false,error:"Нет активной игры."});
+  if(room.revealed)return cb?.({ok:true});
   room.revealed=true;
   for(const [id,a] of room.answers){a.correct=a.choice===room.currentQuestion.correctIndex;if(a.correct)a.points=room.currentQuestion.points;}
-  emitRoom(room);
+  emitRoom(room);cb?.({ok:true});
  });
  socket.on("submitAnswer",({choice},cb)=>{
   const room=rooms.get(socket.data.roomCode);const teamId=socket.data.teamId;
@@ -133,10 +150,12 @@ io.on("connection", socket => {
   if(!Number.isInteger(choice)||choice<0||choice>3)return cb({ok:false,error:"Некорректный ответ."});
   room.answers.set(teamId,{choice,correct:null,points:0});cb({ok:true});emitRoom(room);
  });
- socket.on("awardCorrect",()=>{
-  const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host"||!room.revealed)return;
+ socket.on("awardCorrect",cb=>{
+  const room=rooms.get(socket.data.roomCode);
+  if(!room||socket.data.role!=="host"||!room.revealed)return cb?.({ok:false,error:"Сначала покажите правильный ответ."});
+  if(room.pointsAwarded)return cb?.({ok:true,alreadyAwarded:true});
   for(const [id,a] of room.answers){if(a.correct&&!a.awarded){const t=room.teams.get(id);if(t){t.score+=room.currentQuestion.points;a.awarded=true;}}}
-  emitRoom(room);
+  room.pointsAwarded=true;emitRoom(room);cb?.({ok:true});
  });
  socket.on("adjustScore",({teamId,delta})=>{
   const room=rooms.get(socket.data.roomCode);if(!room||socket.data.role!=="host")return;
@@ -149,6 +168,6 @@ function setQuestion(room){
  const q=room.categories[room.round].questions[room.questionIndex];
  room.currentQuestion={category:room.categories[room.round].name,text:q[0],options:q[1],correctIndex:q[2],
  answerText:q[1][q[2]],number:room.questionIndex+1,total:room.categories[room.round].questions.length,points:10+room.round*5};
- room.answers.clear();room.revealed=false;
+ room.answers.clear();room.revealed=false;room.pointsAwarded=false;
 }
 const port=process.env.PORT||3000;server.listen(port,()=>console.log("Новогодний движ запущен на "+port));
