@@ -46,7 +46,27 @@ $("sendAnswer").onclick=()=>{
   [...$("teamOptions").children].forEach(b=>b.disabled=true);
  });
 };
-socket.on("connect",()=>$("connection").textContent="● На связи");socket.on("disconnect",()=>$("connection").textContent="Нет соединения");
+socket.on("connect",()=>{
+ $("connection").textContent="● На связи";
+ // Socket.IO reconnect creates a new server-side socket, so restore the team's room membership.
+ let saved=null;
+ try{saved=JSON.parse(localStorage.getItem("nd_team")||"null")}catch(e){saved=null}
+ if(saved&&saved.roomCode&&saved.teamId){
+  role="team";roomCode=saved.roomCode;teamId=saved.teamId;
+  socket.emit("rejoinTeam",{roomCode,teamId},r=>{
+   if(!r||!r.ok){
+    localStorage.removeItem("nd_team");
+    role="team";teamId=null;selected=null;
+    show("teamSetup");
+    toast((r&&r.error)||"Не удалось восстановить команду. Подключитесь заново.");
+    return;
+   }
+   $("teamWaitTitle").textContent="🎉 "+r.teamName+", соединение восстановлено!";
+   $("teamWaitCode").textContent="Комната "+roomCode;
+  });
+ }
+});
+socket.on("disconnect",()=>$("connection").textContent="Нет соединения");
 socket.on("state",render);
 function render(s){lastState=s;
 if(role==="host"&&s.status==="lobby"){show("lobby");$("roomCodeBig").textContent=s.code;$("teamCount").textContent=s.teams.length+" команд";$("lobbyTeams").innerHTML=s.teams.map(t=>`<div class="team"><strong>${esc(t.name)}</strong><span class="tiny">${t.members} участника</span></div>`).join("")||'<p class="muted">Пока никто не подключился.</p>';return}
