@@ -62,14 +62,14 @@ const quiz = [
   ["Какой набор из двух песен звучит в финальном миксе?",["«Ёлочка» + «Last Christmas»","«Три белых коня» + «Jingle Bells»","«Пять минут» + «Happy New Year»","«Снежинка» + «Let It Snow»"],2]
  ]},
  {name:"Что намешала нейросеть?",questions:[
-  ["Какие два блюда объединены на картинке?",["Пицца + блины","Борщ + мороженое","Суши + салат оливье","Пельмени + вафли"],2,"🍣🥗"],
-  ["Из каких блюд получился этот необычный гибрид?",["Хот-дог + торт","Паста + арбуз","Бургер + пельмени","Шаурма + сырники"],2,"🍔🥟"],
-  ["Что нейросеть объединила в одном десерте?",["Мороженое + суши","Медовик + пончики","Чизкейк + борщ","Эклеры + пицца"],1,"🍯🍩"],
-  ["Какая пара блюд спрятана в этом сочетании?",["Оливье + шашлык","Роллы + хот-дог","Тако + спагетти","Пирог + картофель фри"],2,"🌮🍝"],
-  ["Из чего сделано это фантазийное блюдо?",["Пельмени + мороженое","Круассан + пицца","Блины + бургер","Суп + пончики"],1,"🥐🍕"]
+  ["Какие два блюда объединены на картинке?",["Пицца + блины","Борщ + мороженое","Суши + салат оливье","Пельмени + вафли"],2,"🍣🥗" ,"/images/food1.svg"],
+  ["Из каких блюд получился этот необычный гибрид?",["Хот-дог + торт","Паста + арбуз","Бургер + пельмени","Шаурма + сырники"],2,"🍔🥟" ,"/images/food2.svg"],
+  ["Что нейросеть объединила в одном десерте?",["Мороженое + суши","Медовик + пончики","Чизкейк + борщ","Эклеры + пицца"],1,"🍯🍩" ,"/images/food3.svg"],
+  ["Какая пара блюд спрятана в этом сочетании?",["Оливье + шашлык","Роллы + хот-дог","Тако + спагетти","Пирог + картофель фри"],2,"🌮🍝" ,"/images/food4.svg"],
+  ["Из чего сделано это фантазийное блюдо?",["Пельмени + мороженое","Круассан + пицца","Блины + бургер","Суп + пончики"],1,"🥐🍕" ,"/images/food5.svg"]
  ]}
 ];
-function currentQuestion(room){const q=room.rounds[room.round].questions[room.questionIndex];return{category:room.rounds[room.round].name,text:q[0],options:q[1],visual:q[3]||null,number:room.questionIndex+1,total:room.rounds[room.round].questions.length,points:10};}
+function currentQuestion(room){const q=room.rounds[room.round].questions[room.questionIndex];return{category:room.rounds[room.round].name,text:q[0],options:q[1],visual:q[3]||null,image:q[4]||null,number:room.questionIndex+1,total:room.rounds[room.round].questions.length,points:10};}
 function stopQuestionTimer(room){if(room.timer)clearTimeout(room.timer);room.timer=null;room.timerEndsAt=null;room.acceptingAnswers=false;}
 function startQuestionTimer(room){stopQuestionTimer(room);room.acceptingAnswers=true;room.timerEndsAt=Date.now()+30000;room.timer=setTimeout(()=>{room.acceptingAnswers=false;room.timer=null;emitRoom(room);},30000);}
 function publicState(room){const answers=room.status==="playing"?room.submissions[room.round][room.questionIndex]:new Map();return{code:room.code,status:room.status,round:room.round,questionIndex:room.questionIndex,roundCount:room.rounds.length,currentQuestion:room.status==="playing"?currentQuestion(room):null,teams:[...room.teams.values()].map(t=>({id:t.id,name:t.name,members:t.members,score:t.score,submitted:answers.has(t.id)})),answeredCount:answers.size,timerEndsAt:room.timerEndsAt,acceptingAnswers:room.acceptingAnswers,roundReview:room.roundReview,leaderboard:[...room.teams.values()].map(t=>({id:t.id,name:t.name,score:t.score})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name,"ru")),categories:room.rounds.map(r=>({name:r.name,count:r.questions.length}))};}
